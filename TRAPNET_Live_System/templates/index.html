@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TRAPNET — Mobile Edge AI & Sensor Fusion</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card2: #1a2334;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.4px; color: var(--blue); }
+    .brand p { font-size: 0.75rem; color: var(--muted); }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.ok { color: var(--green); border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.12); }
+    .pill.warn { color: var(--amber); border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.15); }
+    .pill.bad { color: var(--red); border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.18); }
+
+    /* Master Status Banner */
+    .alert-banner {
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(34,197,94,0.35);
+      background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(17,24,39,0.9));
+      transition: all 0.2s ease;
+    }
+    .alert-banner.tamper {
+      border-color: rgba(245,158,11,0.65);
+      background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(17,24,39,0.95));
+    }
+    .alert-banner.lockdown {
+      border-color: rgba(239,68,68,0.85);
+      background: linear-gradient(135deg, rgba(239,68,68,0.32), rgba(17,24,39,0.95));
+      animation: pulseAlert 1s infinite alternate;
+    }
+    @keyframes pulseAlert {
+      from { box-shadow: 0 0 0 rgba(239,68,68,0.0); }
+      to { box-shadow: 0 0 22px rgba(239,68,68,0.45); }
+    }
+    .alert-title { font-size: 1.05rem; font-weight: 800; }
+    .alert-sub { font-size: 0.78rem; color: var(--muted); }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .video-box {
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #05080f;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    /* Controls */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--blue); }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.danger { background: #b91c1c; border-color: #ef4444; color: #fff; }
+    button.active { background: #15803d; border-color: #22c55e; color: #fff; }
+
+    /* Sensor Cards Grid */
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .s-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .s-label { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .s-val { font-size: 1.05rem; font-weight: 800; margin-top: 3px; }
+    .s-meta { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+
+    /* Threat Meter */
+    .meter-wrap {
+      margin-top: 12px;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .bar-bg {
+      height: 12px;
+      border-radius: 999px;
+      background: #0b1120;
+      overflow: hidden;
+      margin: 8px 0;
+      position: relative;
+      border: 1px solid var(--border);
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444);
+      transition: width 0.2s ease;
+    }
+    .threshold-mark {
+      position: absolute;
+      left: 50%;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: #fff;
+      opacity: 0.7;
+    }
+
+    /* Setup Form */
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    label { font-size: 0.72rem; color: var(--muted); font-weight: 600; display: block; margin-bottom: 3px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 520px) { .row-2 { grid-template-columns: 1fr; } }
+
+    /* Logs */
+    .log-box {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      height: 130px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.71rem;
+      color: #cbd5e1;
+      margin-top: 8px;
+    }
+    .log-line { margin-bottom: 3px; white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="brand">
+        <h1>TRAPNET — Edge AI Intrusion Console</h1>
+        <p>CCTV + YOLO26n Vision + OpenCV SSIM + mmWave Radar + ESP32 Fusion</p>
+      </div>
+      <div class="pills">
+        <span id="pillCam" class="pill">CAM: ...</span>
+        <span id="pillEsp" class="pill">ESP32: ...</span>
+        <span id="pillFps" class="pill">FPS: 0</span>
+      </div>
+    </div>
+
+    <!-- System State Banner -->
+    <div id="alertBanner" class="alert-banner">
+      <div>
+        <div id="alertTitle" class="alert-title">SYSTEM ARMED — MONITORING PERIMETER</div>
+        <div id="alertSub" class="alert-sub">Equation: S_threat = 0.40·S_rf + 0.45·S_vision + 0.15·S_vibe + S_tamper (Lock ≥ 5.0)</div>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <button id="btnAudio" onclick="toggleAudio()">🔊 Sound Alert: OFF</button>
+        <button class="danger" onclick="sendLockCmd('LOCK')">🔒 Test Lock Alert</button>
+        <button onclick="sendLockCmd('ARMED')">🔓 Reset</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left Column: Live Video + Camera Settings -->
+      <div>
+        <div class="card">
+          <div class="card-hdr">
+            <span>📹 Live CCTV + YOLO26 Detection Stream</span>
+            <button onclick="captureBaseline()">📷 Set Clean SSIM Baseline</button>
+          </div>
+          <div class="video-box">
+            <img id="streamImg" src="/video_feed" alt="Live Video Stream" />
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <div class="card-hdr">
+            <span>⚙️ CCTV Camera & ESP32 Setup</span>
+          </div>
+          <div class="setup-grid">
+            <div>
+              <label>Quick RTSP Helper (Pick Brand & Enter Camera IP/Login):</label>
+              <div class="row-2" style="margin-bottom:6px;">
+                <select id="camPreset" onchange="buildRtspUrl()">
+                  <option value="cpplus" selected>Dahua WizSense / CP Plus RTSP Substream</option>
+                  <option value="hikvision">Hikvision RTSP Substream</option>
+                  <option value="tapo">TP-Link Tapo RTSP (stream2)</option>
+                  <option value="generic_onvif">Generic IP Cam (/onvif1)</option>
+                  <option value="generic_live">Generic IP Cam (/live/ch0)</option>
+                  <option value="webcam">Laptop Built-in Webcam (0)</option>
+                </select>
+                <input id="camIp" type="text" placeholder="Camera IP (e.g. 192.168.1.120)" oninput="buildRtspUrl()" />
+              </div>
+              <div class="row-2" style="margin-bottom:6px;">
+                <input id="camUser" type="text" value="admin" placeholder="Username (e.g. admin)" oninput="buildRtspUrl()" />
+                <input id="camPass" type="text" placeholder="Camera Password" oninput="buildRtspUrl()" />
+              </div>
+              <label>Active Camera Source (RTSP URL or 0 for Webcam):</label>
+              <input id="cameraSource" type="text" placeholder="rtsp://admin:pass@192.168.1.3:554/..." />
+            </div>
+            <div class="row-2">
+              <div>
+                <label>ESP32 USB COM Port:</label>
+                <input id="serialPort" type="text" value="COM9" placeholder="COM9" />
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <button class="primary" style="width:100%;" onclick="saveConfig()">💾 Connect Camera & ESP32</button>
+              </div>
+            </div>
+            <div id="camErrText" style="font-size:0.75rem; color:var(--amber);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Sensor Cards + Threat Meter + Logs -->
+      <div>
+        <div class="card">
+          <div class="card-hdr">
+            <span>🧠 Multi-Modal Sensor Telemetry</span>
+          </div>
+          <div class="sensor-grid">
+            <div class="s-box">
+              <div class="s-label">YOLO26 Vision AI</div>
+              <div id="valYolo" class="s-val" style="color:var(--green);">CLEAR</div>
+              <div id="metaYolo" class="s-meta">Conf: 0% | Count: 0</div>
+            </div>
+            <div class="s-box">
+              <div class="s-label">OpenCV SSIM Anti-Tamper</div>
+              <div id="valSsim" class="s-val" style="color:var(--blue);">1.00</div>
+              <div id="metaSsim" class="s-meta">Brightness: 128</div>
+            </div>
+            <div class="s-box">
+              <div class="s-label">24GHz mmWave Radar</div>
+              <div id="valRadar" class="s-val" style="color:var(--green);">CLEAR</div>
+              <div id="metaRadar" class="s-meta">Dist: 0cm | M:0% B:0%</div>
+            </div>
+            <div class="s-box">
+              <div class="s-label">IR & Vibration Sensors</div>
+              <div id="valPerim" class="s-val" style="color:var(--green);">SECURE</div>
+              <div id="metaPerim" class="s-meta">IR: Clear | Vib: 0</div>
+            </div>
+          </div>
+
+          <div class="meter-wrap">
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700;">
+              <span>Dynamic Threat Score (S_threat)</span>
+              <span id="valThreat">0.00 / 10.0</span>
+            </div>
+            <div class="bar-bg">
+              <div id="threatFill" class="bar-fill"></div>
+              <div class="threshold-mark" title="Containment Threshold (5.0)"></div>
+            </div>
+            <div style="font-size:0.7rem; color:var(--muted);">
+              White marker = Containment Threshold (5.0). Lens obstruction automatically injects +5.0 Tamper Failover!
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <div class="card-hdr">
+            <span>📜 Incident & Sensor Fusion Log</span>
+          </div>
+          <div id="logBox" class="log-box"></div>
+
+          <div class="card-hdr" style="margin-top:10px; margin-bottom:0;">
+            <span>🔌 ESP32 Hardware Serial Monitor</span>
+          </div>
+          <div id="espBox" class="log-box" style="height:95px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let audioEnabled = false;
+    let audioCtx = null;
+    let lastBeep = 0;
+    let configInitialized = false;
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById("btnAudio");
+      btn.textContent = audioEnabled ? "🔊 Sound Alert: ON" : "🔇 Sound Alert: OFF";
+      btn.className = audioEnabled ? "active" : "";
+      if (audioEnabled && !audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playSirenBeep() {
+      if (!audioEnabled || !audioCtx) return;
+      const now = Date.now();
+      if (now - lastBeep < 900) return;
+      lastBeep = now;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.28);
+      } catch (e) {}
+    }
+
+    function buildRtspUrl() {
+      const preset = document.getElementById("camPreset").value;
+      const ip = document.getElementById("camIp").value.trim() || "192.168.1.3";
+      const user = document.getElementById("camUser").value.trim() || "admin";
+      const pass = document.getElementById("camPass").value.trim();
+      const auth = pass ? `${user}:${pass}@` : `${user}@`;
+
+      let url = "";
+      if (preset === "hikvision") url = `rtsp://${auth}${ip}:554/Streaming/Channels/102`;
+      else if (preset === "cpplus") url = `rtsp://${auth}${ip}:554/cam/realmonitor?channel=1&subtype=1`;
+      else if (preset === "tapo") url = `rtsp://${auth}${ip}:554/stream2`;
+      else if (preset === "generic_onvif") url = `rtsp://${auth}${ip}:554/onvif1`;
+      else if (preset === "generic_live") url = `rtsp://${auth}${ip}:554/live/ch0`;
+      else if (preset === "webcam") url = "0";
+
+      if (url) document.getElementById("cameraSource").value = url;
+    }
+
+    async function saveConfig() {
+      const camera_source = document.getElementById("cameraSource").value.trim();
+      const serial_port = document.getElementById("serialPort").value.trim();
+      document.getElementById("camErrText").textContent = "Applying settings & connecting...";
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ camera_source, serial_port })
+      });
+    }
+
+    async function captureBaseline() {
+      await fetch("/api/baseline", { method: "POST" });
+    }
+
+    async function sendLockCmd(action) {
+      await fetch("/api/test_lock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action })
+      });
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch("/api/status", { signal: AbortSignal.timeout(1500) });
+        const d = await res.json();
+
+        if (!configInitialized) {
+          configInitialized = true;
+          document.getElementById("cameraSource").value = d.camera_source || "0";
+          document.getElementById("serialPort").value = d.serial_port || "COM9";
+        }
+
+        // Pills
+        const pillCam = document.getElementById("pillCam");
+        pillCam.textContent = d.camera_connected ? "CAM: LIVE" : "CAM: OFFLINE";
+        pillCam.className = "pill " + (d.camera_connected ? "ok" : "warn");
+
+        const pillEsp = document.getElementById("pillEsp");
+        pillEsp.textContent = d.serial_connected ? `ESP32: ${d.serial_port}` : `ESP32: WAIT (${d.serial_port})`;
+        pillEsp.className = "pill " + (d.serial_connected ? "ok" : "warn");
+
+        document.getElementById("pillFps").textContent = `YOLO26: ${d.fps} FPS`;
+        document.getElementById("camErrText").textContent = d.camera_error || "";
+
+        // Alert Banner
+        const banner = document.getElementById("alertBanner");
+        const aTitle = document.getElementById("alertTitle");
+        if (d.system_mode === "LOCKDOWN_ENGAGED") {
+          banner.className = "alert-banner lockdown";
+          aTitle.textContent = "🚨 INTRUSION CONTAINED — LOCKDOWN ENGAGED!";
+          playSirenBeep();
+        } else if (d.system_mode === "TAMPER_FAILOVER") {
+          banner.className = "alert-banner tamper";
+          aTitle.textContent = "⚠️ CAMERA TAMPERED — FAILOVER TO mmWave RADAR!";
+          playSirenBeep();
+        } else {
+          banner.className = "alert-banner";
+          aTitle.textContent = "🛡️ SYSTEM ARMED — MONITORING PERIMETER";
+        }
+
+        // Sensor Cards
+        const vYolo = document.getElementById("valYolo");
+        vYolo.textContent = d.yolo_person_detected ? `PERSON (${(d.yolo_confidence*100).toFixed(0)}%)` : "CLEAR";
+        vYolo.style.color = d.yolo_person_detected ? "var(--red)" : "var(--green)";
+        document.getElementById("metaYolo").textContent = `Model: ${d.model_name} | Count: ${d.yolo_count}`;
+
+        const vSsim = document.getElementById("valSsim");
+        vSsim.textContent = d.tamper_detected ? "TAMPERED!" : `SSIM: ${d.ssim_score.toFixed(2)}`;
+        vSsim.style.color = d.tamper_detected ? "var(--amber)" : "var(--blue)";
+        document.getElementById("metaSsim").textContent = `Brightness: ${d.brightness} | Baseline: ${d.baseline_ready ? "OK" : "..."}`;
+
+        const vRad = document.getElementById("valRadar");
+        vRad.textContent = d.radar_present ? `HUMAN (${d.radar_dist_cm} cm)` : "CLEAR";
+        vRad.style.color = d.radar_present ? "var(--amber)" : "var(--green)";
+        document.getElementById("metaRadar").textContent = `Move: ${d.radar_move_e}% | Breath: ${d.radar_breath_e}%`;
+
+        const perimAlert = d.ir_breach || d.vib_door || d.vib_window;
+        const vPer = document.getElementById("valPerim");
+        vPer.textContent = perimAlert ? "TRIGGERED!" : "SECURE";
+        vPer.style.color = perimAlert ? "var(--red)" : "var(--green)";
+        document.getElementById("metaPerim").textContent =
+          `IR: ${d.ir_breach ? "BREACH" : "Clear"} | Vib: ${(d.vib_door || d.vib_window) ? "SHOCK" : "None"}`;
+
+        // Threat Score Bar
+        document.getElementById("valThreat").textContent = `${d.threat_score.toFixed(2)} / 10.0`;
+        document.getElementById("threatFill").style.width = `${Math.min(100, d.threat_score * 10)}%`;
+
+        // Logs
+        document.getElementById("logBox").innerHTML = (d.logs || []).map(l => `<div class="log-line">${l}</div>`).join("");
+        document.getElementById("espBox").innerHTML = (d.esp_logs || []).map(l => `<div class="log-line">${l}</div>`).join("");
+      } catch (e) {}
+    }
+
+    setInterval(pollStatus, 350);
+    pollStatus();
+  </script>
+</body>
+</html>
